@@ -1,0 +1,71 @@
+name: Apply content (production D1)
+
+# ── One-off content scripts ───────────────────────────────────────────────
+# Menjalankan script di `src/seed/` terhadap D1 **production**. Dipakai untuk
+# menulis ulang body artikel, memasang 301 URL lama, dan sinkronisasi layanan
+# tanpa perlu `wrangler login` di laptop (wrangler.jsonc ditandai `remote: true`
+# hanya di dalam runner, tidak pernah di-commit).
+#
+# Jalankan manual: Actions → "Apply content (production D1)" → Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'Script di src/seed/ yang dijalankan'
+        required: true
+        type: choice
+        default: apply-article-content.ts
+        options:
+          - apply-article-content.ts
+          - apply-legacy-redirects.ts
+          - apply-managed-services.ts
+      dry_run:
+        description: 'Dry run (tidak menulis apa pun)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: cms-captiveau-apply-content
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  PAYLOAD_SECRET: ignore
+  NODE_OPTIONS: --max-old-space-size=4096
+
+jobs:
+  apply:
+    name: Run ${{ inputs.script }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Point D1 at the remote database
+        run: node scripts/enable-remote-d1.mjs
+
+      - name: Apply ${{ inputs.script }}
+        run: |
+          pnpm payload run src/seed/${{ inputs.script }} ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          CLOUDFLARE_ENV: production
+          NODE_ENV: production
+
+      - name: Re-deploy so the site revalidates
+        if: ${{ !inputs.dry_run }}
+        run: pnpm run build:cf && npx opennextjs-cloudflare deploy
