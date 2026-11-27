@@ -14,7 +14,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const ENDPOINT = 'https://api.indexnow.org/indexnow'
+const ENDPOINTS = [
+  { name: 'api.indexnow.org (Bing/Yandex/Seznam/Naver)', url: 'https://api.indexnow.org/indexnow' },
+  { name: 'bing.com', url: 'https://www.bing.com/indexnow' },
+  { name: 'yandex.com', url: 'https://yandex.com/indexnow' },
+]
 const BATCH = 200
 
 const args = process.argv.slice(2)
@@ -48,22 +52,53 @@ async function main() {
   }
 
   let submitted = 0
-  for (let i = 0; i < urls.length; i += BATCH) {
-    const urlList = urls.slice(i, i + BATCH)
-    const r = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ host: new URL(base).host, key, keyLocation, urlList }),
-    })
-    submitted += urlList.length
-    // IndexNow returns 200 for accepted, 202 for "received, pending", 4xx on
-    // a bad key/payload. 422 = URLs rejected (usually not on this host).
-    console.log(`  batch ${i / BATCH + 1}: HTTP ${r.status}`)
-    if (!r.ok && r.status !== 202) {
-      throw new Error(`IndexNow rejected the batch (HTTP ${r.status})`)
+  const summary = []
+
+  for (const { name, url } of ENDPOINTS) {
+    let ok = 0
+    let lastStatus = 0
+    let note = ''
+
+    for (let i = 0; i < urls.length; i += BATCH) {
+      const urlList = urls.slice(i, i + BATCH)
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ host: new URL(base).host, key, keyLocation, urlList }),
+      })
+      lastStatus = r.status
+      // 200 = accepted, 202 = accepted pending key validation.
+      if (r.ok || r.status === 202) {
+        ok += urlList.length
+      } else {
+        const text = await r.text().catch(() => '')
+        if (r.status === 403) {
+          note = 'site belum terverifikasi di Bing Webmaster Tools'
+        } else if (r.status === 422) {
+          note = 'URL tidak cocok dengan host'
+        } else {
+          note = text.slice(0, 120) || 'ditolak'
+        }
+        break
+      }
+    }
+
+    submitted += ok
+    summary.push({ name, ok, lastStatus, note })
+
+    if (ok > 0) {
+      console.log(`✓ ${name}: ${ok} URL diterima (HTTP ${lastStatus})`)
+    } else {
+      console.log(`✗ ${name}: HTTP ${lastStatus} — ${note}`)
     }
   }
-  console.log(`✓ ${submitted} URL dikirim ke IndexNow`)
+
+  if (submitted === 0) {
+    throw new Error(
+      'Semua endpoint menolak. Kalau key file sudah live (cek /<key>.txt), daftarkan situs di Bing Webmaster Tools lalu ulangi.',
+    )
+  }
+  console.log(`\n✓ ${submitted} pengiriman diterima`)
 }
 
 main().catch((err) => {
