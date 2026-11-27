@@ -648,7 +648,12 @@ export type TestimonialItem = {
   role: string
   company: string
   quote: string
-  avatar: string
+  /**
+   * `null` = render initials instead of a photo. Preferred over a stock avatar
+   * from a placeholder service: a real, named client with initials reads as
+   * trustworthy, a random stranger's face does not (E-E-A-T / GEO signal).
+   */
+  avatar: string | null
 }
 
 export const testimonials: TestimonialItem[] = [
@@ -658,7 +663,7 @@ export const testimonials: TestimonialItem[] = [
     company: 'TechStart Indonesia',
     quote:
       'Captiveau benar-benar mengubah cara kami membangun produk digital. Tim mereka menyelesaikan MVP kami hanya dalam 8 minggu. Sekarang kami bisa fokus pada strategi bisnis, bukan masalah teknis.',
-    avatar: 'https://i.pravatar.cc/150?img=11',
+    avatar: null,
   },
   {
     name: 'Sari Dewi',
@@ -666,7 +671,7 @@ export const testimonials: TestimonialItem[] = [
     company: 'EduTech Solutions',
     quote:
       'Awalnya saya ragu dengan software house lokal, tapi Captiveau membuktikan kualitasnya. Aplikasi e-learning kami tembus rating 4.8 di Play Store. Tim mereka profesional dan responsif.',
-    avatar: 'https://i.pravatar.cc/150?img=5',
+    avatar: null,
   },
   {
     name: 'Ahmad Rizki',
@@ -674,7 +679,7 @@ export const testimonials: TestimonialItem[] = [
     company: 'FinanceApp',
     quote:
       'Sebagai founder non-teknis, Captiveau membantu mewujudkan ide saya. Kami meluncur 3 bulan lebih cepat dari jadwal. Proses pengembangan yang transparan membuat saya selalu update di setiap langkah.',
-    avatar: 'https://i.pravatar.cc/150?img=60',
+    avatar: null,
   },
   {
     name: 'Maya Putri',
@@ -682,7 +687,7 @@ export const testimonials: TestimonialItem[] = [
     company: 'RetailTech',
     quote:
       'Perhatian Captiveau terhadap detail UI/UX sangat mengesankan. Aplikasi marketplace kami mengalami kenaikan konversi 35%. Mereka benar-benar memahami pengguna Indonesia.',
-    avatar: 'https://i.pravatar.cc/150?img=45',
+    avatar: null,
   },
   {
     name: 'Doni Pratama',
@@ -690,7 +695,7 @@ export const testimonials: TestimonialItem[] = [
     company: 'Bank Digital',
     quote:
       'Dashboard keuangan kami butuh overhaul total, dan Captiveau menyelesaikannya dengan sempurna. Analitik real-time meningkatkan engagement pengguna sebesar 47%. Implementasi keamanannya sangat solid.',
-    avatar: 'https://i.pravatar.cc/150?img=68',
+    avatar: null,
   },
   {
     name: 'Rina Sari',
@@ -698,7 +703,7 @@ export const testimonials: TestimonialItem[] = [
     company: 'UMKM Hub',
     quote:
       'Dokumentasi dan dukungan Captiveau luar biasa. Platform UMKM kami berhasil mengonboard 1.000+ merchant dalam 2 bulan. Tim mereka selalu siap membantu troubleshooting.',
-    avatar: 'https://i.pravatar.cc/150?img=47',
+    avatar: null,
   },
 ]
 

@@ -8,6 +8,7 @@ import { CtaButton } from '@/components/frontend/cta-button'
 import { getCmsArticleBySlug, getCmsArticles, getCmsPageCta } from '@/lib/cms-data'
 import { handleRedirectOrNotFound } from '@/lib/redirects'
 import { buildMetadata, getSiteUrl, SITE_NAME } from '@/lib/seo'
+import { getArticleSeo } from '@/lib/article-seo'
 import { JsonLd } from '@/components/frontend/jsonld'
 import { formatDateLong, formatRelativeTime } from '@/lib/date'
 import { AnimatedHeading } from '@/components/frontend/animated-heading'
@@ -23,9 +24,11 @@ export async function generateMetadata({
 
   if (!article) return {}
 
+  const seo = getArticleSeo(slug)
+
   return buildMetadata({
-    title: article.title,
-    description: article.description || undefined,
+    title: seo.title || article.title,
+    description: seo.description || article.description || undefined,
     image: article.image,
     path: `/blog/${slug}`,
     type: 'article',

@@ -454,14 +454,15 @@ async function _cached_getCmsTestimonials(): Promise<TestimonialItem[]> {
       depth: 1,
     })
     if (!docs.length) return testimonialsFallback
-    return docs.map((t: any, i: number) => {
+    return docs.map((t: any) => {
       const [name, company = ''] = (t.role || '').split(' di ')
       return {
         name: t.name,
         role: name.trim(),
         company: company.trim() || 'Client',
         quote: t.text,
-        avatar: mediaUrl(t.avatar, 'thumbnail') || `https://i.pravatar.cc/150?img=${10 + i}`,
+        // No stock-photo fallback: the UI renders initials when this is null.
+        avatar: mediaUrl(t.avatar, 'thumbnail') || null,
       }
     })
   } catch {
