@@ -12,7 +12,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { articleDrafts } from '../content/articles'
 import { wordCount } from '../content/article-blocks'
-import { blocksToLexical } from './blocks-to-lexical'
+import { blocksToLexical } from '../content/blocks-to-lexical'
 
 const dryRun = process.argv.includes('--dry-run')
 

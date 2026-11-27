@@ -13,6 +13,8 @@ import type {
   MainMenu,
 } from '@/payload-types'
 
+import { resolveArticleContent } from '@/content/articles'
+
 // ── Fallback static data (same shapes, used when CMS is empty/unavailable) ──
 import {
   site as siteFallback,
@@ -426,16 +428,26 @@ export async function getCmsArticleBySlug(
     })
     const a = docs[0] as any
     if (!a) return null
+
+    // Long-form rewrites that haven't been written into the CMS yet are served
+    // from code — but only while they are longer than the CMS body, so an
+    // editor's own version always wins. See src/content/articles/index.ts.
+    const resolved = resolveArticleContent(
+      a.slug,
+      { content: a.content || null, readingTime: a.readingTime ?? null },
+      { draft: opts.draft },
+    )
+
     return {
       title: a.title,
       description: a.description || '',
       slug: a.slug,
       category: (a.tags || [])[0]?.tag || 'Blog',
       date: a.publishedDate?.slice(0, 10) || a.createdAt?.slice(0, 10) || '',
-      readTime: a.readingTime || null,
+      readTime: resolved.readTime,
       image: mediaUrl(a.coverImage, 'hero') || mediaUrl(a.coverImage) || null,
       author: a.author || null,
-      content: a.content || null,
+      content: resolved.content,
     }
   } catch {
     return null
