@@ -7,7 +7,8 @@ import { getCmsEvents } from '@/lib/cms-data'
 import { formatDateLong } from '@/lib/date'
 import type { EventItem } from '@/lib/content'
 import type { Metadata } from 'next'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
+import { JsonLd } from '@/components/frontend/jsonld'
 import { cn } from '@/lib/utils'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -124,9 +125,54 @@ export default async function EventsPage() {
   const events = await getCmsEvents()
   const upcoming = events.filter((e) => e.status === 'upcoming' || e.status === 'ongoing')
   const past = events.filter((e) => e.status === 'past')
+  const siteUrl = await getSiteUrl()
+  const eventsUrl = `${siteUrl}/events`
 
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          '@id': eventsUrl,
+          url: eventsUrl,
+          name: 'Acara & Workshop Captiveau',
+          inLanguage: 'id-ID',
+          isPartOf: { '@type': 'WebSite', name: 'Captiveau', url: siteUrl },
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: events.length,
+            itemListElement: events.map((e, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              item: {
+                '@type': 'Event',
+                name: e.title,
+                description: e.description,
+                startDate: e.startDate,
+                ...(e.endDate ? { endDate: e.endDate } : {}),
+                eventAttendanceMode:
+                  e.mode === 'online'
+                    ? 'https://schema.org/OnlineEventAttendanceMode'
+                    : e.mode === 'hybrid'
+                      ? 'https://schema.org/MixedEventAttendanceMode'
+                      : 'https://schema.org/OfflineEventAttendanceMode',
+                url: `${eventsUrl}/${e.slug}`,
+              },
+            })),
+          },
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Events', item: eventsUrl },
+          ],
+        }}
+      />
       <PageHero
         eyebrow="Events"
         title="Acara & Workshop Kami"

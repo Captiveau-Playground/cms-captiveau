@@ -3,10 +3,11 @@ import Link from 'next/link'
 import { ArrowUpRight, Check } from 'lucide-react'
 import type { Metadata } from 'next'
 import { getPromotionBySlug } from '@/lib/cms-data'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
 import { AnimatedHeading } from '@/components/frontend/animated-heading'
 import { ConsultCta } from '@/components/frontend/consult-cta'
 import { getCmsSiteSettings } from '@/lib/cms-data'
+import { JsonLd } from '@/components/frontend/jsonld'
 
 export async function generateMetadata({
   params,
@@ -75,9 +76,39 @@ export default async function PromoPage({
   }
 
   const numSteps = promo.steps.length
+  const siteUrl = await getSiteUrl()
+  const promoUrl = `${siteUrl}/promo/${slug}`
 
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          '@id': promoUrl,
+          url: promoUrl,
+          name: promo.metaTitle || promo.headline,
+          description: promo.metaDescription || promo.offerDescription || promo.subheadline || undefined,
+          inLanguage: 'id-ID',
+          isPartOf: { '@type': 'WebSite', name: 'Captiveau', url: siteUrl },
+          about: {
+            '@type': 'Service',
+            name: promo.headline,
+            provider: { '@type': 'Organization', name: 'Captiveau', url: siteUrl },
+            areaServed: { '@type': 'Country', name: 'Indonesia' },
+          },
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Promo', item: `${siteUrl}/promo/${slug}` },
+          ],
+        }}
+      />
       {/* Hero */}
       <section className="border-b border-border bg-background pb-16 pt-12 sm:pt-16">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-5 px-4 sm:px-6 lg:px-8">

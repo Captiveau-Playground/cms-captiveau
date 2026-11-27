@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { draftMode } from 'next/headers'
-import { ArrowLeft, Calendar, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Calendar, Clock } from 'lucide-react'
 import RichText from '@/components/frontend/rich-text'
 import { Section } from '@/components/frontend/section'
 import { CtaButton } from '@/components/frontend/cta-button'
-import { getCmsArticleBySlug, getCmsPageCta } from '@/lib/cms-data'
+import { getCmsArticleBySlug, getCmsArticles, getCmsPageCta } from '@/lib/cms-data'
 import { handleRedirectOrNotFound } from '@/lib/redirects'
 import { buildMetadata, getSiteUrl, SITE_NAME } from '@/lib/seo'
 import { JsonLd } from '@/components/frontend/jsonld'
@@ -54,8 +54,35 @@ export default async function ArticlePage({
   const canonicalUrl = `${siteUrl}/blog/${slug}`
   const cta = await getCmsPageCta('blogPost')
 
+  // Related articles: same category first, then the rest. Keeps every post at
+  // 5+ internal inbound links instead of the 1–2 it got from the blog index —
+  // the single biggest lever for getting deep pages crawled and indexed.
+  const allArticles = (await getCmsArticles().catch(() => [])) as {
+    title: string
+    slug?: string
+    category?: string
+    excerpt?: string
+    readTime?: string
+  }[]
+  const others = allArticles.filter((a) => a.slug && a.slug !== slug)
+  const related = [
+    ...others.filter((a) => a.category === article.category),
+    ...others.filter((a) => a.category !== article.category),
+  ].slice(0, 3)
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: `${siteUrl}/blog` },
+            { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
+          ],
+        }}
+      />
       <JsonLd
         data={{
           '@context': 'https://schema.org',
@@ -168,6 +195,57 @@ export default async function ArticlePage({
             </div>
           </div>
         </Section>
+
+        {/* Related articles — internal links that give older posts crawl priority */}
+        {related.length > 0 && (
+          <Section muted className="border-t border-border py-16 sm:py-20">
+            <div className="mx-auto w-full max-w-7xl">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Baca juga
+                  </p>
+                  <h2 className="mt-3 text-balance font-medium text-2xl tracking-tight text-foreground md:text-3xl">
+                    Artikel terkait
+                  </h2>
+                </div>
+                <Link
+                  href="/blog"
+                  className="group inline-flex items-center gap-2 text-sm font-medium text-primary"
+                >
+                  Semua artikel
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+
+              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {related.map((r) => (
+                  <Link
+                    key={r.slug}
+                    href={`/blog/${r.slug}`}
+                    className="group flex flex-col gap-3 border border-border bg-background p-6 transition-colors hover:bg-muted/40"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-secondary">
+                      {r.category}
+                    </span>
+                    <span className="font-medium leading-snug tracking-[-0.02em] text-foreground group-hover:text-primary">
+                      {r.title}
+                    </span>
+                    {r.excerpt && (
+                      <span className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                        {r.excerpt}
+                      </span>
+                    )}
+                    <span className="mt-auto inline-flex items-center gap-1.5 pt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                      {r.readTime || '5 menit baca'}
+                      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </Section>
+        )}
 
         {/* CTA — managed dynamically via the `page-ctas` CMS global */}
         {cta.enabled && (

@@ -5,8 +5,9 @@ import { RevealHeading } from '@/components/frontend/section'
 import { Accordion } from '@/components/sora-ui/disclosure/accordion'
 import { getCmsFaqs, getCmsPageCta } from '@/lib/cms-data'
 import type { Metadata } from 'next'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
 import { AnimatedHeading } from '@/components/frontend/animated-heading'
+import { JsonLd } from '@/components/frontend/jsonld'
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
@@ -19,9 +20,42 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function FaqPage() {
-  const [{ faqs }, cta] = await Promise.all([getCmsFaqs(), getCmsPageCta('faq')])
+  const [{ faqs }, cta, siteUrl] = await Promise.all([
+    getCmsFaqs(),
+    getCmsPageCta('faq'),
+    getSiteUrl(),
+  ])
+
+  // FAQPage + BreadcrumbList: the two structures answer engines (featured
+  // snippets, People Also Ask, voice) and AI engines actually consume.
+  const answered = faqs.filter((f) => f.title && f.content)
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          '@id': `${siteUrl}/faq#faq`,
+          url: `${siteUrl}/faq`,
+          inLanguage: 'id-ID',
+          mainEntity: answered.map((f) => ({
+            '@type': 'Question',
+            name: f.title,
+            acceptedAnswer: { '@type': 'Answer', text: f.content },
+          })),
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'FAQ', item: `${siteUrl}/faq` },
+          ],
+        }}
+      />
       <PageHero
         eyebrow="FAQ"
         title="Frequently Asked Questions"

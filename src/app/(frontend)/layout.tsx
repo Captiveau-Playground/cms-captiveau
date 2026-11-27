@@ -150,11 +150,19 @@ export default async function FrontendLayout({
   const orgSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${siteUrl}/#organization`,
     name: settings?.companyName || 'Captiveau',
     alternateName: 'Captiveau — Creative Tech Studio',
     description: settings?.description || undefined,
     url: siteUrl,
-    logo: `${siteUrl}/logo.webp`,
+    logo: {
+      '@type': 'ImageObject',
+      '@id': `${siteUrl}/#logo`,
+      url: `${siteUrl}/logo.webp`,
+      contentUrl: `${siteUrl}/logo.webp`,
+      caption: settings?.companyName || 'Captiveau',
+    },
+    image: `${siteUrl}/og-default.jpg`,
     email: email || undefined,
     telephone: phone || undefined,
     address:
@@ -168,7 +176,18 @@ export default async function FrontendLayout({
             addressCountry: settings.address.country || 'ID',
           }
         : undefined,
-    areaServed: 'ID',
+    areaServed: { '@type': 'Country', name: 'Indonesia' },
+    // Entity signals for AI answer engines (GEO): what this brand is
+    // authoritative about, phrased as topics rather than keywords.
+    knowsAbout: [
+      'Pembuatan website company profile',
+      'Aplikasi web dan mobile',
+      'E-commerce',
+      'UI/UX design',
+      'Managed hosting dan maintenance website',
+      'Google Workspace dan Microsoft 365 untuk bisnis',
+      'Next.js, React, dan TypeScript',
+    ],
     contactPoint: email
       ? {
           '@type': 'ContactPoint',
@@ -184,8 +203,11 @@ export default async function FrontendLayout({
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${siteUrl}/#website`,
     name: settings?.companyName || 'Captiveau',
     url: siteUrl,
+    inLanguage: 'id-ID',
+    publisher: { '@id': `${siteUrl}/#organization` },
     potentialAction: {
       '@type': 'SearchAction',
       target: `${siteUrl}/search?q={search_term_string}`,

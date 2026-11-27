@@ -8,10 +8,11 @@ import { TiltCard } from '@/components/sora-ui/effects/tilt-card'
 import { Reveal } from '@/components/frontend/reveal'
 import { resolveIcon } from '@/lib/icons'
 import { AppWindowMac, ClipboardList } from 'lucide-react'
-import { getCmsServices, getCmsSiteSettings, getCmsPageCta } from '@/lib/cms-data'
+import { getCmsServices, getCmsSiteSettings, getCmsPageCta, getPromotions } from '@/lib/cms-data'
 import { process } from '@/lib/content'
 import type { Metadata } from 'next'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
+import { JsonLd } from '@/components/frontend/jsonld'
 import IntegrationScatter from '@/components/frontend/integration-scatter'
 import HowItWorks from '@/components/frontend/how-it-works'
 import { AnimatedHeading } from '@/components/frontend/animated-heading'
@@ -34,11 +35,50 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ServicesPage() {
-  const [services, settings, cta] = await Promise.all([getCmsServices(), getCmsSiteSettings(), getCmsPageCta('services')])
+  const [services, settings, cta, promotions, siteUrl] = await Promise.all([
+    getCmsServices(),
+    getCmsSiteSettings(),
+    getCmsPageCta('services'),
+    getPromotions().catch(() => []),
+    getSiteUrl(),
+  ])
   const project = services.filter((svc) => svc.category !== 'managed')
   const managed = services.filter((svc) => svc.category === 'managed')
+  const servicesUrl = `${siteUrl}/services`
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          '@id': servicesUrl,
+          url: servicesUrl,
+          name: 'Layanan Captiveau — Jasa Pembuatan Website & Aplikasi',
+          inLanguage: 'id-ID',
+          isPartOf: { '@type': 'WebSite', name: 'Captiveau', url: siteUrl },
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: services.length,
+            itemListElement: services.map((svc, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: svc.title,
+              url: `${servicesUrl}/${svc.slug}`,
+            })),
+          },
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Layanan', item: servicesUrl },
+          ],
+        }}
+      />
       <PageHero
         eyebrow="Services"
         title="End-to-End Digital Solutions"
@@ -177,6 +217,51 @@ export default async function ServicesPage() {
               </Link>
               )
             })}
+          </div>
+        </Section>
+      )}
+
+      {/* Promo aktif — juga menjadi internal link agar /promo/* tidak orphan */}
+      {promotions.length > 0 && (
+        <Section muted className="border-t border-border py-16 sm:py-20">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Penawaran
+              </p>
+              <AnimatedHeading
+                className="mt-3 text-balance font-medium text-2xl tracking-tight md:text-3xl"
+                text="Promo yang sedang berjalan"
+              />
+            </div>
+            <p className="hidden max-w-xs text-sm text-muted-foreground md:block">
+              Penawaran terbatas untuk paket dan skema kerja sama tertentu.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {promotions.map((promo) => (
+              <Link
+                key={promo.slug}
+                href={`/promo/${promo.slug}`}
+                className="group flex flex-col gap-3 border border-border bg-background p-6 transition-colors hover:bg-muted/40"
+              >
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-secondary">
+                  {promo.eyebrow || 'Promo'}
+                </span>
+                <span className="font-medium leading-snug tracking-[-0.02em] text-foreground group-hover:text-primary">
+                  {promo.headline}
+                </span>
+                {promo.subheadline && (
+                  <span className="text-sm leading-relaxed text-muted-foreground">
+                    {promo.subheadline}
+                  </span>
+                )}
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  Lihat promo
+                  <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
           </div>
         </Section>
       )}

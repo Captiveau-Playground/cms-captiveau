@@ -2,7 +2,8 @@ import { BlogGrid } from '@/components/frontend/blog-grid'
 import { getCmsArticles } from '@/lib/cms-data'
 import { formatDateLong } from '@/lib/date'
 import type { Metadata } from 'next'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
+import { JsonLd } from '@/components/frontend/jsonld'
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
@@ -26,8 +27,47 @@ export default async function BlogPage() {
     image: a.image,
   }))
 
+  const siteUrl = await getSiteUrl()
+  const blogUrl = `${siteUrl}/blog`
+  const posts = blogs.filter((b) => b.slug)
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Blog',
+          '@id': blogUrl,
+          url: blogUrl,
+          name: 'Blog Captiveau — Insights & Artikel Teknologi',
+          description:
+            'Artikel, panduan, dan wawasan seputar teknologi, desain, dan strategi digital dari tim Captiveau.',
+          inLanguage: 'id-ID',
+          publisher: {
+            '@type': 'Organization',
+            name: 'Captiveau',
+            url: siteUrl,
+            logo: { '@type': 'ImageObject', url: `${siteUrl}/logo.webp` },
+          },
+          blogPost: posts.map((b) => ({
+            '@type': 'BlogPosting',
+            headline: b.title,
+            description: b.description || undefined,
+            url: `${blogUrl}/${b.slug}`,
+            author: { '@type': 'Person', name: b.author || 'Captiveau' },
+          })),
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: blogUrl },
+          ],
+        }}
+      />
       <BlogGrid
         blogs={blogs}
         title="Insights & Digital Inspiration"

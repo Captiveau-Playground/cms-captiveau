@@ -6,7 +6,8 @@ import CountUp from '@/components/frontend/count-up'
 import PortfolioIndex from '@/components/frontend/portfolio-index'
 import { getCmsProjects, getCmsPageCta } from '@/lib/cms-data'
 import type { Metadata } from 'next'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
+import { JsonLd } from '@/components/frontend/jsonld'
 
 const stats = [
   { value: 50, suffix: '+', label: 'Projects Delivered' },
@@ -26,9 +27,50 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PortfolioPage() {
-  const [projects, cta] = await Promise.all([getCmsProjects(), getCmsPageCta('portfolio')])
+  const [projects, cta, siteUrl] = await Promise.all([
+    getCmsProjects(),
+    getCmsPageCta('portfolio'),
+    getSiteUrl(),
+  ])
+  const portfolioUrl = `${siteUrl}/portfolio`
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          '@id': portfolioUrl,
+          url: portfolioUrl,
+          name: 'Portofolio Captiveau — Karya & Studi Kasus',
+          inLanguage: 'id-ID',
+          isPartOf: { '@type': 'WebSite', name: 'Captiveau', url: siteUrl },
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: projects.length,
+            itemListElement: projects.map((p, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              item: {
+                '@type': 'CreativeWork',
+                name: p.title,
+                description: p.description,
+                url: `${portfolioUrl}/${p.slug}`,
+              },
+            })),
+          },
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Beranda', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Portofolio', item: portfolioUrl },
+          ],
+        }}
+      />
       <PageHero
         eyebrow="Portfolio"
         title="Work that ships, stories that stay"

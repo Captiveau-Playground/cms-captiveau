@@ -21,7 +21,8 @@ import { getHomeData, getCmsPageCta, getCmsEvents } from '@/lib/cms-data'
 export const revalidate = 120
 import { formatDateLong } from '@/lib/date'
 import type { Metadata } from 'next'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata, getSiteUrl } from '@/lib/seo'
+import { JsonLd } from '@/components/frontend/jsonld'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getHomeData()
@@ -52,8 +53,27 @@ export default async function HomePage() {
     ...allEvents.filter((e) => e.status === 'past').reverse(),
   ].slice(0, 3)
 
+  const siteUrl = await getSiteUrl()
+  const homeDesc =
+    data.settings?.description ||
+    'Software house Indonesia spesialis digital product design & development.'
+
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          '@id': siteUrl,
+          url: siteUrl,
+          name: `${data.settings?.companyName || 'Captiveau'} — Creative Tech Studio`,
+          description: homeDesc,
+          inLanguage: 'id-ID',
+          isPartOf: { '@id': `${siteUrl}/#website` },
+          about: { '@id': `${siteUrl}/#organization` },
+          significantLink: [`${siteUrl}/services`, `${siteUrl}/portfolio`, `${siteUrl}/blog`],
+        }}
+      />
       <HeroBentoSection homepage={data.homepage} cal={data.settings.cal} />
       {/* Client logos — right under the hero */}
       <SocialProof homepage={data.homepage} />
