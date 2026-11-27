@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { managedServices as managedServiceDefs } from './managed-services'
 import {
   AppWindowMac,
   ShoppingCart,
@@ -84,11 +85,41 @@ export type ServiceItem = {
   process: { step: string; title: string; description: string; icon: string }[]
   technologies: string[]
   pricing: {
-    basic: { name: string; price: string; description: string; features: string[] }
-    best: { name: string; price: string; description: string; features: string[] }
-    enterprise: { name: string; price: string; description: string; features: string[] }
+    basic: { name: string; price: string; description: string; ctaText?: string; features: string[] }
+    best: { name: string; price: string; description: string; ctaText?: string; features: string[] }
+    enterprise: { name: string; price: string; description: string; ctaText?: string; features: string[] }
   }
 }
+
+/**
+ * Managed (per-month) services, derived from the same definitions the seed
+ * scripts use — so the static fallback (build-time / no-DB) matches the CMS.
+ */
+export const managedServicesFallback: ServiceItem[] = managedServiceDefs.map((m, i) => ({
+  slug: m.slug,
+  title: m.title,
+  category: 'managed' as const,
+  index: String(20 + i).padStart(2, '0'),
+  image: '/images/landing.jpg',
+  tagline: m.subtitle,
+  description: m.description,
+  icon: m.icon,
+  highlights: m.highlights,
+  intro: m.description,
+  benefits: m.benefits.map((b) => ({ icon: b.icon, title: b.title, description: b.description })),
+  process: m.steps.map((s, idx) => ({
+    step: String(idx + 1).padStart(2, '0'),
+    title: s.title,
+    description: s.description,
+    icon: s.icon,
+  })),
+  technologies: m.technologies,
+  pricing: {
+    basic: { ...m.pricing.basic },
+    best: { ...m.pricing.bestDeal },
+    enterprise: { ...m.pricing.enterprise },
+  },
+}))
 
 export const services: ServiceItem[] = [
   {

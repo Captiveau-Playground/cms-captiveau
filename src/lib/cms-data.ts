@@ -17,6 +17,7 @@ import type {
 import {
   site as siteFallback,
   services as servicesFallback,
+  managedServicesFallback,
   projects as projectsFallback,
   articles as articlesFallback,
   testimonials as testimonialsFallback,
@@ -240,7 +241,7 @@ async function _cached_getCmsServices(): Promise<ServiceItem[]> {
       sort: 'order',
       depth: 1,
     })
-    if (!docs.length) return servicesFallback
+    if (!docs.length) return [...servicesFallback, ...managedServicesFallback]
     return docs.map((s: any) => ({
       slug: s.slug,
       category: s.category || 'project',
@@ -283,6 +284,7 @@ function mapPlan(plan: any) {
     name: plan?.name || 'Plan',
     price: plan?.price || '',
     description: plan?.description || '',
+    ctaText: plan?.ctaText || '',
     features: (plan?.features || []).map((f: any) => f.feature).filter(Boolean),
   }
 }

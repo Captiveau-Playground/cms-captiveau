@@ -35,6 +35,9 @@ import {
   CheckCircle2,
   ArrowRight,
   Star,
+  Mail,
+  Server,
+  Cloud,
 } from 'lucide-react'
 
 // CMS stores icon names; this map resolves them to Lucide components.
@@ -75,6 +78,9 @@ export const iconMap: Record<string, LucideIcon> = {
   'arrow-right': ArrowRight,
   star: Star,
   check: CheckCircle2,
+  mail: Mail,
+  server: Server,
+  cloud: Cloud,
 }
 
 export function resolveIcon(name?: string | null, fallback: LucideIcon = Sparkles): LucideIcon {

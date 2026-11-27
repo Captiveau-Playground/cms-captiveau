@@ -138,13 +138,19 @@ export default async function ServicesPage() {
               />
             </div>
             <p className="hidden max-w-xs text-sm text-muted-foreground md:block">
-              Website, server, email, dan workspace — kami urus berkelanjutan
-              dengan SLA jelas.
+              Website, server, dan akun email korporat (Google Workspace atau
+              Microsoft 365) — kami urus berkelanjutan dengan SLA jelas.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {managed.map((service) => (
+            {managed.map((service) => {
+              const price = service.pricing.basic.price
+              const perUser = /google|microsoft/i.test(service.technologies.join(' '))
+              const priceLabel = price
+                ? `${/mulai/i.test(price) ? '' : 'Mulai '}${price}${perUser ? ' /user' : ''}`
+                : 'Hubungi Kami'
+              return (
               <Link
                 key={service.slug}
                 href={`/services/${service.slug}`}
@@ -164,12 +170,13 @@ export default async function ServicesPage() {
                     {service.description}
                   </p>
                 </div>
-                <div className="mt-auto flex items-center justify-between border-t border-border px-6 py-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  <span>{service.pricing.best.price || 'Hubungi Kami'}</span>
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-border px-6 py-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <span className="truncate">{priceLabel}</span>
                   <ArrowUpRight className="size-4 text-muted-foreground/60 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </div>
               </Link>
-            ))}
+              )
+            })}
           </div>
         </Section>
       )}

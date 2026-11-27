@@ -70,9 +70,21 @@ export default async function ServiceDetailPage({
   const cal = (await getCmsSiteSettings().catch(() => null))?.cal
   const cta = await getCmsPageCta('serviceDetail')
 
-  // Managed services use a distinct subscription-style layout
+  // Managed services use a distinct subscription-style layout — still wired to
+  // the catalogue and the page CTA so the page is never a dead end.
   if (service.category === 'managed') {
-    return <ManagedServiceDetail service={service} cal={cal} />
+    return (
+      <ManagedServiceDetail
+        service={service}
+        cal={cal}
+        cta={cta}
+        otherServices={[
+          // managed siblings first (same subscription context), then project work
+          ...services.filter((s) => s.slug !== service.slug && s.category === 'managed'),
+          ...services.filter((s) => s.slug !== service.slug && s.category !== 'managed'),
+        ].slice(0, 4)}
+      />
+    )
   }
 
   const Icon = resolveIcon(service.icon, AppWindowMac)
