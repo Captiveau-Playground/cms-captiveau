@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { editorCreateAdminDelete } from '../access'
+import { indexNowAfterChange } from '../lib/indexnow-hook'
 
 /**
  * Promo / landing-page offers (e.g. "Captiveau Teman Konsultan").
@@ -13,6 +14,14 @@ export const Promotions: CollectionConfig = {
     defaultColumns: ['headline', 'slug', 'status', 'updatedAt'],
   },
   access: editorCreateAdminDelete,
+  hooks: {
+    // Draft promos have no public page yet — only ping published ones.
+    afterChange: [
+      indexNowAfterChange((doc) =>
+        doc?.slug && doc?.status === 'published' ? `/promo/${doc.slug}` : null,
+      ),
+    ],
+  },
   fields: [
     {
       name: 'headline',

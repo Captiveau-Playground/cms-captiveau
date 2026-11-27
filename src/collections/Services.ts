@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { editorCreateAdminDelete } from '../access'
 import { generatePreviewPath } from '../lib/generatePreviewPath'
+import { indexNowAfterChange } from '../lib/indexnow-hook'
 
 export const Services: CollectionConfig = {
   slug: 'services',
@@ -16,6 +17,12 @@ export const Services: CollectionConfig = {
     },
   },
   access: editorCreateAdminDelete,
+  hooks: {
+    // A service edit changes both the detail page and the /services listing.
+    afterChange: [
+      indexNowAfterChange((doc) => (doc?.slug ? [`/services/${doc.slug}`, '/services'] : null)),
+    ],
+  },
   fields: [
     {
       name: 'title',

@@ -80,6 +80,15 @@ jobs:
           curl --fail -sS -o /dev/null -w "production HTTP %{http_code}\n" \
             https://cms-captiveau.mulaiplus.workers.dev/
 
+      # Bing/Yandex/Seznam/Naver: push every sitemap URL so a deploy asks for a
+      # crawl immediately instead of waiting for the next organic pass.
+      # (Bing also backs ChatGPT Search, so this doubles as a GEO signal.)
+      # Google has no such endpoint — it is handled by sitemap + lastmod +
+      # internal links, and by hand in Search Console for priority URLs.
+      - name: Submit URLs to IndexNow
+        continue-on-error: true
+        run: node scripts/submit-indexnow.mjs https://captiveau.id
+
       - name: Create and push deploy tag
         if: success()
         run: |

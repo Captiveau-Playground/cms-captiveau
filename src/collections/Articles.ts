@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { editorCreateAdminDelete } from '../access'
 import { generatePreviewPath } from '../lib/generatePreviewPath'
+import { indexNowAfterChange } from '../lib/indexnow-hook'
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -16,6 +17,12 @@ export const Articles: CollectionConfig = {
     },
   },
   access: editorCreateAdminDelete,
+  hooks: {
+    // Instant crawl request (Bing/Yandex/Naver) once the article is public.
+    afterChange: [
+      indexNowAfterChange((doc) => (doc?.published && doc?.slug ? `/blog/${doc.slug}` : null)),
+    ],
+  },
   fields: [
     {
       name: 'title',

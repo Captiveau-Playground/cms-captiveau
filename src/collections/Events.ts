@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { editorCreateAdminDelete } from '../access'
 import { generatePreviewPath } from '../lib/generatePreviewPath'
+import { indexNowAfterChange } from '../lib/indexnow-hook'
 
 /**
  * Events — koleksi acara (workshop, webinar, peluncuran, talk) yang dikelola
@@ -21,6 +22,14 @@ export const Events: CollectionConfig = {
     },
   },
   access: editorCreateAdminDelete,
+  hooks: {
+    // Archived events are excluded from the sitemap, so don't ping them.
+    afterChange: [
+      indexNowAfterChange((doc) =>
+        doc?.slug && doc?.status !== 'archived' ? [`/events/${doc.slug}`, '/events'] : null,
+      ),
+    ],
+  },
   fields: [
     {
       name: 'title',

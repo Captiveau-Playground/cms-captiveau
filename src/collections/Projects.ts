@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { editorCreateAdminDelete } from '../access'
 import { generatePreviewPath } from '../lib/generatePreviewPath'
+import { indexNowAfterChange } from '../lib/indexnow-hook'
 
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -16,6 +17,13 @@ export const Projects: CollectionConfig = {
     },
   },
   access: editorCreateAdminDelete,
+  hooks: {
+    afterChange: [
+      indexNowAfterChange((doc) =>
+        doc?.slug ? [`/portfolio/${doc.slug}`, '/portfolio'] : null,
+      ),
+    ],
+  },
   fields: [
     {
       name: 'title',
